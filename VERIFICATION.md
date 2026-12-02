@@ -2,7 +2,21 @@
 
 日期：2026-11-26
 
-## 当前：1.6.2 OTA 前保存燃气计数
+## 1.6.3 测试构建（2026-12-02）
+
+- 使用 macOS ARM64 xPack RISC-V GCC 13.2.0-2、newlib-nano 4.3.0，
+  `rv32imac_zicsr_zifencei`、`CLK_OSC32K=2`、`INT_SOFT` 全量构建。
+  此 libc 与 1.6.2 历史构建的 picolibc 不同；`firmware/` 包含对应的发布产物。
+- 计数策略 C 测试、固件镜像工具测试、CRC、阈值广播、燃气日志、OTA 保存及三个中断
+  `mret` 检查通过；APP 首地址为 `0x1000`，完整 HEX 的 APP 区与 OTA bin 一致，
+  非 APP 的 2700 字节与 1.6.2 完整镜像一致。
+- OTA bin：157092 字节，CRC32 `0xE7E1AB15`，SHA-256
+  `eadebb9f0388bc09d7e158105ac0946514dfc8cf794e4f0c97eb54cff0727015`。
+- 完整 HEX SHA-256：
+  `0a88cb6cfc8fa6d34f3e37279978e1ffe878ec3ddb27aae10178e91939aced53`。
+- **尚未实机验证**：新构建的启动、BLE/OTA、计数稳定性和阈值 300 的多计或漏计。
+
+## 历史：1.6.2 OTA 前保存燃气计数
 
 - 实机根因：1.5.0 → 1.6.1 自然 OTA 后原始计数从 4.04 m³回退到最后一次持久化的
   3.95 m³，损失 0.09 m³；HA 保持总量 2021.37 m³并标记 `raw_reset_detected=true`。

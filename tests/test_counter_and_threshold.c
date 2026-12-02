@@ -1,6 +1,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include "gas_counter_policy.h"
+#include "gas_pulse_policy.h"
 #include "threshold_policy.h"
 #include "threshold_key_policy.h"
 
@@ -14,6 +15,67 @@ int main(void)
     CHECK(GasCounterDelta(100, 90) == 10);
     CHECK(GasCounterDelta(4, UINT32_MAX - 5) == 10);
     CHECK(GasCounterDelta(0, UINT32_MAX) == 1);
+
+    {
+        GasPulseState state = {4095, 0};
+        CHECK(!GasPulseSample(&state, 530, 300, 50));
+        CHECK(GasPulseSample(&state, 917, 300, 50));
+        CHECK(!GasPulseSample(&state, 852, 300, 50));
+        CHECK(!GasPulseSample(&state, 1490, 300, 50));
+        CHECK(!GasPulseSample(&state, 1190, 300, 50));
+        CHECK(!state.armed);
+        CHECK(!GasPulseSample(&state, 1189, 300, 50));
+        CHECK(state.armed);
+        CHECK(GasPulseSample(&state, 1491, 300, 50));
+    }
+
+    {
+        GasPulseState state = {4095, 0};
+        CHECK(!GasPulseSample(&state, 432, 300, 50));
+        CHECK(GasPulseSample(&state, 734, 300, 50));
+        CHECK(!GasPulseSample(&state, 1442, 300, 50));
+        CHECK(!GasPulseSample(&state, 604, 300, 50));
+        CHECK(state.armed);
+        CHECK(GasPulseSample(&state, 960, 300, 50));
+    }
+
+    {
+        GasPulseState state = {4095, 0};
+        CHECK(!GasPulseSample(&state, 550, 300, 50));
+        CHECK(GasPulseSample(&state, 900, 300, 50));
+        CHECK(!GasPulseSample(&state, 1200, 300, 50));
+        CHECK(!GasPulseSample(&state, 1100, 300, 50));
+        CHECK(!GasPulseSample(&state, 1150, 300, 50));
+        CHECK(!state.armed);
+        CHECK(!GasPulseSample(&state, 899, 300, 50));
+        CHECK(state.armed);
+        CHECK(!GasPulseSample(&state, 950, 300, 50));
+        CHECK(GasPulseSample(&state, 1202, 300, 50));
+    }
+
+    {
+        GasPulseState state = {4095, 0};
+        CHECK(!GasPulseSample(&state, 550, 300, 50));
+        CHECK(!GasPulseSample(&state, 851, 300, 50));
+        CHECK(GasPulseSample(&state, 853, 300, 50));
+        CHECK(!GasPulseSample(&state, 700, 400, 50));
+        CHECK(!state.armed);
+        CHECK(!GasPulseSample(&state, 700, 100, 50));
+        CHECK(state.armed);
+        CHECK(GasPulseSample(&state, 802, 100, 50));
+    }
+
+    {
+        GasPulseState state = {4095, 0};
+        CHECK(!GasPulseSample(&state, 500, 400, 50));
+        CHECK(GasPulseSample(&state, 917, 400, 50));
+        CHECK(!GasPulseSample(&state, 852, 400, 50));
+        CHECK(!GasPulseSample(&state, 1500, 400, 50));
+        CHECK(!GasPulseSample(&state, 1100, 400, 50));
+        CHECK(!state.armed);
+        CHECK(!GasPulseSample(&state, 1099, 400, 50));
+        CHECK(GasPulseSample(&state, 1501, 400, 50));
+    }
 
     CHECK(ThresholdStepForHold(0) == 0);
     CHECK(ThresholdStepForHold(1) == 1);

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.3
+
+- 计数后追踪 ADC 峰值，回落超过当前采样阈值后才重新允许计数，减少同一圈内波动导致的重复计数。
+- 不更改已保存的阈值或默认值；阈值 300 及新规则仍需实机对照机械表验证。
+
 ## 1.6.2
 
 - 修复 OTA 复位前未保存 RAM 中燃气计数余量的问题；共同 `OtaMode_WriteRequest()` 入口现在先调用 `SaveToDataFlashNow()`，再写原 manual/scheduled 请求。

@@ -6,6 +6,7 @@
 #include "scheduled_ota.h"
 #include "ota_entry_policy.h"
 #include "gas_counter_policy.h"
+#include "gas_pulse_policy.h"
 #include "threshold_policy.h"
 #include "threshold_key_policy.h"
 #include "bthome_threshold.h"
@@ -56,8 +57,7 @@ static uint8_t s_ucBroadcasterCnt = 0;    // 广播次数
 static uint16_t s_u16BatVolt = 0;         // 电池采样电压
 static uint32_t s_u32GasMeter = 0;        // 燃气表数值，0.001立方米/bit
 static uint16_t s_u16FirstPowerOn = 200;  // 上电1分钟内不计量燃气
-static uint8_t s_bTcrt5000Use = FALSE;    // 是否已建立反射基准
-static uint16_t s_u16Tcrt5000Min = 4095;  // 反射差分最小值
+static GasPulseState s_tcrtPulse = {4095, 0};
 static uint16_t s_u16Tcrt5000 = 0;
 static uint16_t s_u16TcrtThreshold = TCRT5000_THRESHOLD_DEFAULT; /* runtime pulse threshold */
 static uint8_t s_bKeyPBlocked = FALSE;    // P键上电已拉低，释放前忽略
@@ -545,29 +545,15 @@ void sample_tcrt5000_voltage()
     }
     else
     {
-        if(s_u16Tcrt5000Min > (s_u16Tcrt5000 + TCRT5000_MIN_THRESHOLD))
-        {//更新最小值
-            s_u16Tcrt5000Min = s_u16Tcrt5000;
-            s_bTcrt5000Use = TRUE;
-        }
-
-        if(s_u16Tcrt5000 > (s_u16Tcrt5000Min + s_u16TcrtThreshold))
-        {//检测到反射位置
-            if(s_bTcrt5000Use == TRUE)
-            {
-                s_u32GasMeter += 10;
-                if(gas_delta(s_u32GasMeter, s_u32LastSaved) >= GAS_METER_SAVE_STEP)
-                {
-                    SaveToDataFlash();
-                }
-                s_u16Tcrt5000Min = s_u16Tcrt5000;
-                s_bTcrt5000Use = FALSE;
-                s_ucBroadcasterCnt = 5;   // 只有确认到有效脉冲才触发广播
-            }
-        }
-        if(s_u16Tcrt5000Min < 4095)
+        if(GasPulseSample(&s_tcrtPulse, s_u16Tcrt5000, s_u16TcrtThreshold,
+                          TCRT5000_MIN_THRESHOLD))
         {
-            s_u16Tcrt5000Min++;
+            s_u32GasMeter += 10;
+            if(gas_delta(s_u32GasMeter, s_u32LastSaved) >= GAS_METER_SAVE_STEP)
+            {
+                SaveToDataFlash();
+            }
+            s_ucBroadcasterCnt = 5;
         }
 
     }
